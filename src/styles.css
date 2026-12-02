@@ -1068,10 +1068,44 @@ fieldset.span-picker legend {
   font-weight: 650;
 }
 
+/* ---------- Resumen en dos estados ---------- */
+.stats.three {
+  grid-template-columns: repeat(3, 1fr);
+}
+.statement .intro,
+.reconcile .intro {
+  font-size: 0.93rem;
+  margin-bottom: 6px;
+}
+.line-head {
+  margin: 14px 0 0;
+  padding: 6px 0 2px;
+  font-size: 0.8rem;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+.statement .line span:first-child,
+.reconcile .line span:first-child {
+  min-width: 0;
+}
+.reconcile .notice {
+  margin-top: 12px;
+}
+
 /* ---------- Responsivo ---------- */
 @media (max-width: 1080px) {
   .stats {
     grid-template-columns: repeat(2, 1fr);
+  }
+  .stats.three {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  .stats.three {
+    grid-template-columns: 1fr;
   }
 }
 @media (max-width: 900px) {

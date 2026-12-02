@@ -1,4 +1,4 @@
-# Decisiones Financieras · v1.2
+# Decisiones Financieras · v1.3
 
 *Finanzas para emprendedores*
 
@@ -13,7 +13,7 @@ No es un sistema contable ni fiscal.
 | Sección | Qué hace |
 |---|---|
 | Vista por periodo | Botones «Día · Semana · Mes» en cada sección. Cada registro indica si su importe es de un día, una semana o un mes, y la app los convierte usando los días que abre el negocio. |
-| Resumen | Ventas netas, contribución, ganancia real y flujo de efectivo por día, semana o mes; punto de equilibrio; ganancia frente a dinero en caja. |
+| Resumen | Dos preguntas: «¿Gané o perdí?» (ganancia real con costos variables y fijos) y «¿Cuánto dinero me quedó?» (flujo de efectivo desglosado), más la explicación de por qué no son iguales; punto de equilibrio. |
 | Movimientos | Alta, edición y eliminación; filtro por mes; ventas a crédito y pagos parciales; retiros personales del dueño separados de los gastos. |
 | Productos y costos | Varios productos, calculadora de costo por componentes y tabla «¿Qué producto te deja más?». |
 | Simulador | Descuento, 2x1, paquete, regalo, cambio de precio, reducción de costo y más clientes. Muestra cómo quedarían la ganancia real y el flujo de efectivo del negocio con la estrategia, y compara estrategias con el mismo porcentaje. |
@@ -29,7 +29,7 @@ Requiere Node.js 20 o superior.
 
 ```bash
 npm install
-npm test        # 54 pruebas de cálculo
+npm test        # 63 pruebas de cálculo
 npm run dev     # abre http://localhost:5173
 npm run build   # corre pruebas y genera /dist
 ```

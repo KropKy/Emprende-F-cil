@@ -155,7 +155,7 @@ export default function App() {
             </button>
           ))}
         </nav>
-        <small className="sidefoot">Versión 1.2 · Tus datos se quedan en este navegador</small>
+        <small className="sidefoot">Versión 1.3 · Tus datos se quedan en este navegador</small>
       </aside>
       {menuOpen && <div className="scrim" onClick={() => setMenuOpen(false)} aria-hidden="true" />}
 
@@ -188,7 +188,7 @@ export default function App() {
         <div className="content" id="contenido">
           <Page d={d} update={update} go={go} notify={notify} reset={reset} />
           <footer>
-            Decisiones Financieras · Finanzas para emprendedores · Versión 1.2
+            Decisiones Financieras · Finanzas para emprendedores · Versión 1.3
             <br />© 2026 Jorge Luis Hernández Ulloa. Todos los derechos reservados. Herramienta de apoyo: verifica tus datos antes de decidir.
           </footer>
         </div>

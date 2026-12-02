@@ -124,7 +124,7 @@ export default function Simulator({ d, update, go }) {
               </div>
               {[
                 ["Ventas", B.sales, A.sales, true],
-                ["Costo de lo vendido", -B.cogs, -A.cogs],
+                ["Mercancía vendida", -B.cogs, -A.cogs],
                 ["Gastos variables", -B.variable, -A.variable],
                 ["Contribución", B.contribution, A.contribution],
                 ["Gastos fijos y otros", -B.fixedOther, -A.fixedOther],

@@ -48,7 +48,7 @@ test("separa resultado de flujo de efectivo", () => {
   assert.equal(x.result, 500);
   assert.equal(x.cash, 300);
 });
-test("el costo de lo vendido nunca mueve efectivo, aunque traiga importe en efectivo", () => {
+test("el costo de lo vendido sin marcar como pagado no mueve efectivo", () => {
   const x = metrics({
     moves: [
       { type: "sale", amount: 1000 },
@@ -274,7 +274,7 @@ test("migra respaldos de la versión 1.0 (IVA por producto)", () => {
     taxMode: "none",
     rate: 0.16,
   });
-  assert.equal(d.version, 3);
+  assert.equal(d.version, 4);
   assert.equal(d.taxMode, "included");
   assert.equal(d.products[0].price, 100);
 });
@@ -398,7 +398,7 @@ test("unidades del producto por semana se convierten a la vista mensual", () => 
 });
 test("migra respaldos v1.1 a periodos: movimientos y unidades mensuales, abre 6 días", () => {
   const d = normalizeData({ version: 2, moves: [{ type: "sale", amount: 1 }], products: [{ name: "A", units: 5 }] });
-  assert.equal(d.version, 3);
+  assert.equal(d.version, 4);
   assert.equal(d.moves[0].span, "month");
   assert.equal(d.products[0].unitsSpan, "month");
   assert.equal(d.view, "month");
@@ -407,4 +407,92 @@ test("migra respaldos v1.1 a periodos: movimientos y unidades mensuales, abre 6 
 test("valida días que abre entre 1 y 7", () => {
   assert.equal(normalizeData({ moves: [], products: [], daysOpen: 12 }).daysOpen, 7);
   assert.equal(normalizeData({ moves: [], products: [], daysOpen: 0 }).daysOpen, 1);
+});
+
+// ---------- v1.3: mercancía pagada y flujo desglosado ----------
+test("mercancía vendida y pagada sale del efectivo; la ganancia no cambia", () => {
+  const a = metrics({ moves: [{ type: "sale", amount: 1000 }, { type: "cogs", amount: 400, paid: true }] });
+  const b = metrics({ moves: [{ type: "sale", amount: 1000 }, { type: "cogs", amount: 400, paid: false }] });
+  assert.equal(a.result, 600);
+  assert.equal(b.result, 600);
+  assert.equal(a.cash, 600);
+  assert.equal(b.cash, 1000);
+});
+const mixed = {
+  moves: [
+    { type: "sale", amount: 10000, cash: 8000 },
+    { type: "refund", amount: 200 },
+    { type: "otherIncome", amount: 300 },
+    { type: "cogs", amount: 4000, paid: true },
+    { type: "cogs", amount: 500, paid: false },
+    { type: "purchase", amount: 700 },
+    { type: "variable", amount: 600 },
+    { type: "fixed", amount: 2000, cash: 1500 },
+    { type: "other", amount: 100 },
+    { type: "loan", amount: 3000 },
+    { type: "capital", amount: 1000 },
+    { type: "asset", amount: 2500 },
+    { type: "loanPayment", amount: 400 },
+    { type: "taxPaid", amount: 250 },
+    { type: "ownerDraw", amount: 900 },
+  ],
+};
+test("el flujo se desglosa en entradas y salidas que suman el total", () => {
+  const m = metrics(mixed);
+  const L = m.cashLines;
+  assert.equal(L.salesIn, 8000);
+  assert.equal(L.otherIn, 300);
+  assert.equal(L.financingIn, 4000);
+  assert.equal(L.merchOut, 4700);
+  assert.equal(L.variableOut, 600);
+  assert.equal(L.fixedOut, 1500);
+  assert.equal(L.otherOut, 100);
+  assert.equal(L.refundOut, 200);
+  assert.equal(L.assetOut, 2500);
+  assert.equal(L.loanPaymentOut, 400);
+  assert.equal(L.taxOut, 250);
+  assert.equal(L.drawOut, 900);
+  const ins = L.salesIn + L.otherIn + L.financingIn;
+  const outs = L.merchOut + L.variableOut + L.fixedOut + L.otherOut + L.refundOut + L.assetOut + L.loanPaymentOut + L.taxOut + L.drawOut;
+  assert.equal(ins, m.cashIn);
+  assert.equal(outs, m.cashOut);
+});
+test("las razones de la diferencia entre ganancia y flujo suman exactamente la diferencia", () => {
+  const m = metrics(mixed);
+  const total = m.reconcile.reduce((s, x) => s + x.amount, 0);
+  assert.equal(Math.round(total * 100) / 100, Math.round((m.cash - m.result) * 100) / 100);
+  const by = Object.fromEntries(m.reconcile.map((x) => [x.key, x.amount]));
+  assert.equal(by.uncollected, -2000);
+  assert.equal(by.unpaidMerch, 500);
+  assert.equal(by.purchases, -700);
+  assert.equal(by.unpaidExpenses, 500);
+  assert.equal(by.financing, 4000);
+  assert.equal(by.ownerDraw, -900);
+});
+test("si todo se cobra y se paga en el periodo, ganancia y flujo son iguales y no hay razones", () => {
+  const m = metrics({ moves: [{ type: "sale", amount: 1000 }, { type: "cogs", amount: 400, paid: true }, { type: "fixed", amount: 100 }] });
+  assert.equal(m.cash, m.result);
+  assert.equal(m.reconcile.length, 0);
+});
+test("avisa si la mercancía podría contarse dos veces", () => {
+  assert.equal(metrics({ moves: [{ type: "purchase", amount: 500 }, { type: "cogs", amount: 400, paid: true }] }).doubleMerch, true);
+  assert.equal(metrics({ moves: [{ type: "purchase", amount: 500 }, { type: "cogs", amount: 400, paid: false }] }).doubleMerch, false);
+});
+test("migración: sin compras registradas, el costo de lo vendido se toma como pagado", () => {
+  const d = normalizeData({ version: 3, moves: [{ type: "sale", amount: 1 }, { type: "cogs", amount: 1 }], products: [] });
+  assert.equal(d.moves[1].paid, true);
+});
+test("migración: con compras registradas, el costo de lo vendido se toma como no pagado (evita contarlo dos veces)", () => {
+  const d = normalizeData({ version: 3, moves: [{ type: "purchase", amount: 1 }, { type: "cogs", amount: 1 }], products: [] });
+  assert.equal(d.moves[1].paid, false);
+});
+test("en datos nuevos, el costo de lo vendido es pagado salvo que se indique lo contrario", () => {
+  const d = normalizeData({ version: 4, moves: [{ type: "cogs", amount: 1 }, { type: "cogs", amount: 1, paid: false }], products: [] });
+  assert.equal(d.moves[0].paid, true);
+  assert.equal(d.moves[1].paid, false);
+});
+test("el ejemplo inicial tiene ganancia y flujo iguales (7 640 al mes)", () => {
+  const m = metrics(sampleData(), "all", "month");
+  assert.equal(Math.round(m.result), 7640);
+  assert.equal(Math.round(m.cash), 7640);
 });

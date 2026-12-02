@@ -17,7 +17,7 @@ const typeGroups = Object.entries(MOVE_TYPES).reduce((acc, [value, t]) => {
   return acc;
 }, {});
 
-const emptyForm = () => ({ id: null, date: today(), type: "sale", span: defaultSpan("sale"), spanTouched: false, description: "", amount: "", full: true, cash: "" });
+const emptyForm = () => ({ id: null, date: today(), type: "sale", span: defaultSpan("sale"), spanTouched: false, description: "", amount: "", full: true, cash: "", paid: true });
 
 export default function Moves({ d, update, notify }) {
   const [form, setForm] = useState(null);
@@ -31,14 +31,14 @@ export default function Moves({ d, update, notify }) {
   const setSpan = (sp) => setForm((f) => ({ ...f, span: sp, spanTouched: true }));
 
   const edit = (mv) =>
-    setForm({ id: mv.id, date: mv.date, type: mv.type, span: mv.span, spanTouched: true, description: mv.description, amount: String(mv.amount), full: mv.cash === null, cash: mv.cash === null ? "" : String(mv.cash) });
+    setForm({ id: mv.id, date: mv.date, type: mv.type, span: mv.span, spanTouched: true, description: mv.description, amount: String(mv.amount), full: mv.cash === null, cash: mv.cash === null ? "" : String(mv.cash), paid: mv.paid !== false });
 
   const submit = (e) => {
     e.preventDefault();
     const amount = num(form.amount);
     if (!form.description.trim()) return notify("Escribe una descripción breve.", "error");
     if (!(amount > 0)) return notify("El importe debe ser mayor que cero.", "error");
-    if (!form.full && type.cash && num(form.cash) > amount) return notify("Lo cobrado o pagado no puede ser mayor que el importe.", "error");
+    if (!type.merch && !form.full && type.cash && num(form.cash) > amount) return notify("Lo cobrado o pagado no puede ser mayor que el importe.", "error");
     const mv = {
       id: form.id ?? newId(),
       date: form.date || today(),
@@ -46,7 +46,8 @@ export default function Moves({ d, update, notify }) {
       span: form.span,
       description: form.description.trim(),
       amount,
-      cash: !type.cash || form.full ? null : Math.max(0, num(form.cash)),
+      cash: !type.cash || type.merch || form.full ? null : Math.max(0, num(form.cash)),
+      ...(type.merch ? { paid: form.paid } : {}),
     };
     update((v) => ({ moves: form.id ? v.moves.map((x) => (x.id === form.id ? mv : x)) : [mv, ...v.moves] }));
     notify(form.id ? "Movimiento actualizado." : "Movimiento agregado.");
@@ -87,7 +88,24 @@ export default function Moves({ d, update, notify }) {
                 {money(num(form.amount))} {SPANS[form.span].badge.toLowerCase()} equivale a <b>{money(num(form.amount) * spanFactor(form.span, d.view, d.daysOpen))} {per}</b> (abres {d.daysOpen} días a la semana).
               </p>
             )}
-            {type.cash ? (
+            {type.merch ? (
+              <fieldset className="field span-picker">
+                <legend>¿Pagaste esta mercancía en este periodo?</legend>
+                <div className="seg" role="radiogroup" aria-label="¿Pagaste esta mercancía en este periodo?">
+                  <button type="button" role="radio" aria-checked={form.paid} className={form.paid ? "on" : ""} onClick={() => set("paid")(true)} data-paid="yes">
+                    Sí, la pagué
+                  </button>
+                  <button type="button" role="radio" aria-checked={!form.paid} className={!form.paid ? "on" : ""} onClick={() => set("paid")(false)} data-paid="no">
+                    No, la pagué antes o la debo
+                  </button>
+                </div>
+                <small>
+                  {form.paid
+                    ? "Si vendes y vuelves a surtir lo mismo, elige «Sí»: ese dinero salió de tu caja."
+                    : "No se resta de tu dinero en caja, pero sí de tu ganancia."}
+                </small>
+              </fieldset>
+            ) : type.cash ? (
               <div className="cash-box">
                 <label className="check">
                   <input type="checkbox" checked={form.full} onChange={(e) => set("full")(e.target.checked)} />
@@ -106,6 +124,11 @@ export default function Moves({ d, update, notify }) {
             ) : (
               <Notice tone="info">Este movimiento no mueve dinero: solo cuenta para saber cuánto ganaste.</Notice>
             )}
+            {(type.merch && form.paid && d.moves.some((x) => x.type === "purchase")) || (form.type === "purchase" && d.moves.some((x) => x.type === "cogs" && x.paid)) ? (
+              <Notice tone="warn" title="Cuidado: la mercancía podría contarse dos veces">
+                Ya tienes {form.type === "purchase" ? "mercancía vendida marcada como pagada" : "compras de mercancía registradas"}. Si es la misma mercancía, regístrala solo una vez como pagada.
+              </Notice>
+            ) : null}
             <div className="btn-row">
               <button className="btn primary" type="submit">
                 {form.id ? "Guardar cambios" : "Agregar"}
@@ -147,7 +170,15 @@ export default function Moves({ d, update, notify }) {
                   <div className="mv-amounts">
                     <Amount value={sign * mv.amount} />
                     <small>
-                      {t.cash ? (
+                      {t.merch ? (
+                        mv.paid ? (
+                          <>
+                            Pagada: <Amount value={-mv.amount} />
+                          </>
+                        ) : (
+                          "No pagada en este periodo"
+                        )
+                      ) : t.cash ? (
                         <>
                           Efectivo: <Amount value={(t.cash === "in" ? 1 : -1) * cash} />
                           {cash < mv.amount && <em> (pendiente {(mv.amount - cash).toLocaleString("es-MX", { style: "currency", currency: "MXN" })})</em>}
@@ -176,7 +207,7 @@ export default function Moves({ d, update, notify }) {
           </ul>
         )}
 
-        <p className="note">Los totales usan el promedio de tus registros: si anotaste ventas de 3 días, se toma la venta promedio de un día y se convierte a la vista elegida. Comprar mercancía saca dinero, pero se vuelve «costo de lo vendido» hasta que vendes. Registra cada importe una sola vez en el tipo que le corresponde.</p>
+        <p className="note">Los totales usan el promedio de tus registros: si anotaste ventas de 3 días, se toma la venta promedio de un día y se convierte a la vista elegida. Si vendes y vuelves a surtir, registra la mercancía como «Costo de la mercancía vendida» y márcala como pagada. Usa «Compra de mercancía para almacenar» solo para lo que guardas y aún no vendes. Registra cada importe una sola vez.</p>
       </Card>
     </>
   );

@@ -1,5 +1,22 @@
 # Cambios
 
+## 1.3.0 · diciembre 2026 (más claro para quien no sabe de finanzas)
+
+### Resumen en dos preguntas
+- **«¿Gané o perdí?»**: lo vendido, menos costos variables (mercancía vendida y otros gastos variables), igual a lo que queda para gastos fijos; menos gastos fijos y otros, igual a **ganancia real**. Incluye los gastos totales (variables + fijos).
+- **«¿Cuánto dinero me quedó?»**: flujo de efectivo **desglosado** en lo que entró y lo que salió (mercancía pagada, gastos variables, fijos y otros pagados, préstamos, equipo, impuestos, retiros).
+- **«¿Por qué no son iguales?»**: explica en palabras sencillas, renglón por renglón, la diferencia entre ganancia y dinero en caja (ventas a crédito, mercancía o gastos pendientes de pago, préstamos, retiros…). La suma cuadra exactamente.
+- Avisos «Ganas, pero te falta dinero» y «Tienes dinero, pero estás perdiendo».
+
+### Mercancía vendida
+- Al registrar la mercancía vendida se pregunta **«¿Pagaste esta mercancía en este periodo?»** (Sí por omisión). Si se pagó, sale del dinero en caja; si no, solo cuenta para la ganancia.
+- «Compra de mercancía» pasa a «Compra de mercancía para almacenar» y se avisa si la misma mercancía podría contarse dos veces.
+- Los datos de ejemplo ahora tienen ganancia y flujo coherentes (iguales, porque todo se cobra y paga en el periodo).
+
+### Datos
+- Los respaldos anteriores se migran: la mercancía vendida se toma como pagada, salvo que el negocio ya registrara compras de mercancía.
+- 63 pruebas de cálculo y 56 pruebas en navegador.
+
 ## 1.2.0 · noviembre 2026 (tras las primeras pruebas)
 
 ### Periodos claros: día, semana o mes

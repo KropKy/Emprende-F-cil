@@ -9,19 +9,24 @@
 
 ## Resultado
 - Ventas netas = ventas − devoluciones.
-- Contribución = ventas netas − costo de lo vendido − gastos variables.
+- Costos variables = mercancía vendida (costo de ventas) + otros gastos variables.
+- Contribución = ventas netas − costos variables.
+- Gastos totales = costos variables + gastos fijos + otros gastos.
 - Tasa de contribución = contribución / ventas netas.
-- Ganancia real (resultado) = contribución − gastos fijos − otros gastos.
+- Ganancia real = contribución − gastos fijos − otros gastos = ventas netas − gastos totales (se hayan pagado o no).
 - Punto de equilibrio aproximado = (gastos fijos + otros gastos) / tasa de contribución. Supone que la mezcla de productos y la proporción de costos se mantienen.
 - «Otro ingreso», préstamos, aportaciones, compras de mercancía, compras de equipo, pagos de préstamo, impuestos pagados y retiros del dueño no forman parte del resultado.
 
-## Efectivo
-- Flujo = cobros − pagos.
-- Entradas: venta, otro ingreso, aportación, préstamo recibido.
-- Salidas: devolución, gasto variable, gasto fijo, otro gasto, compra de mercancía, compra de equipo, pago de préstamo, impuesto pagado, retiro personal del dueño.
-- El costo de lo vendido **nunca** mueve efectivo: el dinero salió al comprar la mercancía.
-- Efectivo de un movimiento: si no se indica, es el importe completo; si se indica un monto parcial (incluido 0), se usa ese monto (venta a crédito o deuda pendiente).
-- Los movimientos se pueden filtrar por mes (AAAA-MM).
+## Efectivo (¿cuánto dinero me quedó?)
+- Flujo de efectivo = dinero que entró − dinero que salió, solo lo efectivamente cobrado o pagado.
+- Entradas: ventas cobradas, otros ingresos, préstamos recibidos y aportaciones del dueño.
+- Salidas: mercancía pagada (mercancía vendida marcada como pagada + compras de mercancía para almacenar), gastos variables, fijos y otros pagados, devoluciones, equipo, pagos de préstamo, impuestos pagados y retiros personales.
+- Mercancía vendida: si se marca «la pagué en este periodo» (opción por omisión) sale del efectivo; si se marca «la pagué antes o la debo», no.
+- Cobro o pago parcial: si se indica un monto, se usa ese monto; si no, el importe completo.
+- Se avisa de un posible doble registro cuando en el periodo hay compras de mercancía y mercancía vendida marcada como pagada.
+
+## Por qué no coinciden ganancia y flujo
+Flujo − ganancia real = − ventas no cobradas + devoluciones no pagadas + otros ingresos cobrados + mercancía vendida no pagada − compras para almacenar + gastos pendientes de pago + préstamos y aportaciones − equipo − pagos de préstamo − impuestos pagados − retiros personales. La pantalla muestra cada concepto distinto de cero y la suma cuadra exactamente.
 
 ## Productos
 - Costo detallado = Σ cantidad utilizada × costo unitario de cada componente.

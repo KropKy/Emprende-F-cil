@@ -26,11 +26,11 @@ export const MOVE_TYPES = {
   sale: { label: "Venta", group: "Ingresos del negocio", cash: "in", hint: "Lo que vendiste en el periodo." },
   refund: { label: "Devolución a cliente", group: "Ingresos del negocio", cash: "out", hint: "Dinero que regresaste por una venta." },
   otherIncome: { label: "Otro ingreso", group: "Ingresos del negocio", cash: "in", hint: "Ingreso que no viene de vender tus productos (por ejemplo, rentar un espacio)." },
-  cogs: { label: "Costo de lo vendido", group: "Costos y gastos", cash: null, hint: "Lo que te costó lo que sí vendiste. No mueve dinero: ese dinero salió cuando compraste la mercancía." },
+  cogs: { label: "Costo de la mercancía vendida", group: "Costos y gastos", cash: "out", merch: true, hint: "Lo que te costó lo que vendiste (lo que pagas al proveedor por esas piezas o los ingredientes que usaste)." },
   variable: { label: "Gasto variable", group: "Costos y gastos", cash: "out", hint: "Sube o baja según vendes: comisiones, bolsas, envíos." },
   fixed: { label: "Gasto fijo", group: "Costos y gastos", cash: "out", hint: "Se paga vendas o no: renta, luz, sueldos fijos, internet." },
   other: { label: "Otro gasto", group: "Costos y gastos", cash: "out", hint: "Gasto del negocio que no encaja en los anteriores." },
-  purchase: { label: "Compra de mercancía o insumos", group: "Movimientos de dinero (no son gasto)", cash: "out", hint: "Sale dinero, pero no es gasto hasta que vendes el producto." },
+  purchase: { label: "Compra de mercancía para almacenar", group: "Movimientos de dinero (no son gasto)", cash: "out", hint: "Solo si compras mercancía para tener en bodega y todavía no la vendes. Si vendes y repones, usa «Costo de la mercancía vendida» y márcala como pagada." },
   asset: { label: "Compra de equipo", group: "Movimientos de dinero (no son gasto)", cash: "out", hint: "Refrigerador, horno, computadora. Sale dinero, pero dura varios años." },
   capital: { label: "Aportación del dueño", group: "Movimientos de dinero (no son gasto)", cash: "in", hint: "Dinero tuyo que metes al negocio. No es venta." },
   loan: { label: "Préstamo recibido", group: "Movimientos de dinero (no son gasto)", cash: "in", hint: "Entra dinero, pero se debe. No es venta ni ganancia." },
@@ -141,6 +141,8 @@ export function filterByPeriod(moves = [], period = "all") {
 export function cashOf(move) {
   const t = MOVE_TYPES[move.type];
   if (!t || !t.cash) return 0;
+  // Mercancía vendida: sale dinero solo si se marcó como pagada en el periodo.
+  if (t.merch) return move.paid === true ? Math.max(0, num(move.amount)) : 0;
   const raw = move.cash;
   return raw === null || raw === undefined || raw === "" ? Math.max(0, num(move.amount)) : Math.max(0, num(raw));
 }
@@ -164,15 +166,54 @@ export function metrics(data, period = "all", view) {
 
   let cashIn = 0;
   let cashOut = 0;
+  const cashBy = Object.fromEntries(Object.keys(MOVE_TYPES).map((k) => [k, 0]));
   for (const m of moves) {
     const dir = MOVE_TYPES[m.type]?.cash;
-    if (dir === "in") cashIn += cashOf(m) * weight(m);
-    if (dir === "out") cashOut += cashOf(m) * weight(m);
+    const c = cashOf(m) * weight(m);
+    cashBy[m.type] += c;
+    if (dir === "in") cashIn += c;
+    if (dir === "out") cashOut += c;
   }
+
+  // Flujo desglosado: cada entrada y salida de dinero en su renglón.
+  const cashLines = {
+    salesIn: cashBy.sale,
+    otherIn: cashBy.otherIncome,
+    financingIn: cashBy.loan + cashBy.capital,
+    merchOut: cashBy.cogs + cashBy.purchase,
+    variableOut: cashBy.variable,
+    fixedOut: cashBy.fixed,
+    otherOut: cashBy.other,
+    refundOut: cashBy.refund,
+    assetOut: cashBy.asset,
+    loanPaymentOut: cashBy.loanPayment,
+    taxOut: cashBy.taxPaid,
+    drawOut: cashBy.ownerDraw,
+  };
+
+  // Por qué la ganancia y el flujo no son iguales: la suma es exactamente flujo − ganancia.
+  const reconcile = [
+    { key: "uncollected", amount: -(sales - cashBy.sale) },
+    { key: "refundsPending", amount: refunds - cashBy.refund },
+    { key: "otherIncome", amount: cashBy.otherIncome },
+    { key: "unpaidMerch", amount: total("cogs") - cashBy.cogs },
+    { key: "purchases", amount: -cashBy.purchase },
+    { key: "unpaidExpenses", amount: variable - cashBy.variable + (fixed - cashBy.fixed) + (other - cashBy.other) },
+    { key: "financing", amount: cashBy.loan + cashBy.capital },
+    { key: "asset", amount: -cashBy.asset },
+    { key: "loanPayment", amount: -cashBy.loanPayment },
+    { key: "taxPaid", amount: -cashBy.taxPaid },
+    { key: "ownerDraw", amount: -cashBy.ownerDraw },
+  ].filter((x) => Math.abs(x.amount) > 0.005);
+
+  const doubleMerch = moves.some((m) => m.type === "purchase") && moves.some((m) => m.type === "cogs" && m.paid === true);
 
   return {
     view,
     basis: counts,
+    cashLines,
+    reconcile,
+    doubleMerch,
     count: moves.length,
     sales,
     refunds,
@@ -415,12 +456,12 @@ export function diagnose(data, period = "all", view) {
   }
 
   if (m.netSales > 0 && m.contribution < 0) {
-    add("alert", "Tus costos directos superan tus ventas", "Revisa que no hayas registrado compras de mercancía como «costo de lo vendido». Solo va ahí lo que ya vendiste.");
+    add("alert", "Tus costos directos superan tus ventas", "Revisa que en «Costo de la mercancía vendida» solo esté lo que ya vendiste, no mercancía que compraste para almacenar.");
   }
 
   if (m.result < 0 && m.count) {
     const parts = [
-      ["costo de lo vendido", m.cogs],
+      ["la mercancía vendida", m.cogs],
       ["gastos variables", m.variable],
       ["gastos fijos", m.fixed],
       ["otros gastos", m.other],
@@ -502,7 +543,7 @@ export function diagnose(data, period = "all", view) {
 // Datos, migración y respaldos
 // ---------------------------------------------------------------------------
 
-export const DATA_VERSION = 3;
+export const DATA_VERSION = 4;
 
 let seq = 0;
 export const newId = () => `${Date.now().toString(36)}-${(seq++).toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
@@ -544,8 +585,8 @@ export function sampleData() {
     moves: [
       { id: newId(), date: y, span: "day", type: "sale", description: "Ventas de ayer (ejemplo)", amount: 1100, cash: null },
       { id: newId(), date: t, span: "day", type: "sale", description: "Ventas de hoy (ejemplo)", amount: 1300, cash: null },
-      { id: newId(), date: y, span: "day", type: "cogs", description: "Costo de lo vendido ayer", amount: 520, cash: null },
-      { id: newId(), date: t, span: "day", type: "cogs", description: "Costo de lo vendido hoy", amount: 600, cash: null },
+      { id: newId(), date: y, span: "day", type: "cogs", description: "Mercancía vendida ayer", amount: 520, cash: null, paid: true },
+      { id: newId(), date: t, span: "day", type: "cogs", description: "Mercancía vendida hoy", amount: 600, cash: null, paid: true },
       { id: newId(), date: t, span: "week", type: "variable", description: "Bolsas y empaques de la semana", amount: 300, cash: null },
       { id: newId(), date: t, span: "month", type: "fixed", description: "Renta y servicios del mes", amount: 6500, cash: null },
       { id: newId(), date: t, span: "month", type: "other", description: "Otros gastos del mes", amount: 1200, cash: null },
@@ -579,7 +620,11 @@ export function normalizeData(raw) {
     return x;
   };
 
-  const moves = (Array.isArray(src.moves) ? src.moves : [])
+  // Antes de la v1.3 el costo de lo vendido nunca movía efectivo. Al migrar se toma como pagado,
+  // salvo que el negocio ya registrara compras de mercancía (así no se cuenta dos veces).
+  const rawMoves = Array.isArray(src.moves) ? src.moves : [];
+  const legacyPaid = num(src.version) >= 4 ? null : !rawMoves.some((m) => m && m.type === "purchase");
+  const moves = rawMoves
     .filter((m) => m && MOVE_TYPES[m.type])
     .map((m) => ({
       id: uniq(m.id),
@@ -589,6 +634,7 @@ export function normalizeData(raw) {
       description: String(m.description ?? "").slice(0, 200),
       amount: Math.max(0, num(m.amount)),
       cash: m.cash === null || m.cash === undefined || m.cash === "" ? null : Math.max(0, num(m.cash)),
+      ...(m.type === "cogs" ? { paid: legacyPaid === null ? m.paid !== false : legacyPaid } : {}),
     }));
 
   const rawProducts = Array.isArray(src.products) ? src.products : [];

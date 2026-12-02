@@ -39,16 +39,22 @@ export default function Guide({ go, reset }) {
         <dl className="defs">
           <dt>Ventas netas</dt>
           <dd>Lo que vendiste menos las devoluciones.</dd>
-          <dt>Costo de lo vendido</dt>
-          <dd>Lo que te costaron los productos que sí vendiste. No es lo mismo que comprar mercancía.</dd>
+          <dt>Mercancía vendida (costo de ventas)</dt>
+          <dd>Lo que te costaron los productos que sí vendiste.</dd>
+          <dt>Costos variables</dt>
+          <dd>Los que suben o bajan según vendes: la mercancía vendida y otros gastos como bolsas, comisiones o envíos.</dd>
+          <dt>Gastos fijos</dt>
+          <dd>Los que pagas vendas o no: renta, luz, sueldos, internet.</dd>
+          <dt>Gastos totales</dt>
+          <dd>Costos variables más gastos fijos.</dd>
           <dt>Contribución</dt>
-          <dd>Lo que queda después de los costos directos. Con eso pagas los gastos fijos y, si sobra, ganas.</dd>
+          <dd>Ventas menos costos variables. Es lo que te queda para pagar tus gastos fijos; si sobra, ganas.</dd>
           <dt>Ganancia real</dt>
-          <dd>Contribución menos gastos fijos y otros gastos: lo que de verdad te queda. Es una estimación, no la utilidad fiscal.</dd>
+          <dd>Ventas menos gastos totales. Responde «¿gané o perdí?», aunque algo esté pendiente de cobro o de pago. Es una estimación, no la utilidad fiscal.</dd>
           <dt>Punto de equilibrio</dt>
           <dd>Lo que necesitas vender para no ganar ni perder.</dd>
           <dt>Flujo de efectivo</dt>
-          <dd>Dinero que entró menos dinero que salió. Puedes ganar y quedarte sin dinero, o tener dinero y estar perdiendo.</dd>
+          <dd>Dinero que de verdad entró a tu caja menos el que de verdad salió. Responde «¿cuánto dinero me quedó?». Si vendes a crédito, debes gastos, pides prestado o sacas dinero para ti, no será igual a tu ganancia.</dd>
           <dt>Ticket o gasto promedio</dt>
           <dd>Lo que gasta en promedio cada cliente en una compra: ventas entre número de clientes.</dd>
         </dl>
@@ -58,7 +64,7 @@ export default function Guide({ go, reset }) {
         <ul className="plain">
           <li>Tus datos se guardan solo en este navegador y en este dispositivo. Exporta respaldos con frecuencia.</li>
           <li>No hay usuarios, nube ni sincronización entre dispositivos.</li>
-          <li>No hay control de inventario ni cálculo automático del costo de lo vendido.</li>
+          <li>No hay control de inventario ni cálculo automático de la mercancía vendida.</li>
           <li>No calcula ISR, retenciones, declaraciones ni CFDI.</li>
           <li>No predice la demanda. Los cambios en clientes del simulador son supuestos tuyos.</li>
           <li>El punto de equilibrio supone que tus márgenes y tu mezcla de productos no cambian.</li>
